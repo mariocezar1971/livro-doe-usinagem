@@ -1,0 +1,91 @@
+---
+title: "Apêndice D — Dados experimentais consolidados"
+subtitle: "Estrutura, dicionário e acesso aos dados abertos do estudo"
+author: "Mário Cezar dos Santos Jr."
+abstract: |
+  Este apêndice documenta os dados experimentais que originaram as análises do livro e sua disponibilização como recurso aberto. Descreve a estrutura das tabelas, o dicionário de dados (variáveis, unidades e formatos) e o acesso aos arquivos. A abertura dos dados permite reproduzir as análises do livro, validar os modelos e aplicar os métodos aos dados reais que os geraram.
+---
+
+# Apêndice D — Dados experimentais consolidados {#sec-apendice-d}
+
+## Propósito {#sec-apd-proposito}
+
+A ciência reproduzível exige acesso aos dados. Este apêndice documenta os dados experimentais que originaram as análises do livro — os ensaios de torneamento das ligas de alumínio — e descreve sua disponibilização como recurso aberto. Com esses dados, o leitor pode reproduzir as tabelas e os modelos dos Capítulos @sec-cap8 a @sec-cap10, e usar os dados reais como base para seus próprios estudos.
+
+Os dados são exportados do banco de origem para arquivos **CSV** (valores separados por vírgula), o formato aberto mais universal, legível por R, Python e planilhas. Cada arquivo acompanha este dicionário.
+
+## As duas famílias de dados {#sec-apd-familias}
+
+Os dados abertos reúnem dois conjuntos complementares:
+
+**1. Estudo principal (a base do livro).** Os ensaios de torneamento das seis ligas de alumínio (1350-O, 6082-T4, 6262-T6, 6351-T6, 7075-T73, 7075-T6), organizados nos planejamentos fatorial e composto central. São estes que geraram todos os resultados dos Capítulos @sec-cap8 a @sec-cap10.
+
+**2. Ensaios complementares (iniciação científica).** Ensaios posteriores de torneamento da liga **6365-T6**, conduzidos em projetos de iniciação científica (PIBIC 2023 e 2024). Estendem o estudo a uma liga adicional da família 6xxx e incluem séries temporais de tensão e corrente para o cálculo da potência. Não fazem parte das análises do livro, mas são disponibilizados como recurso para pesquisa futura.
+
+Essa distinção é deliberada e transparente: o livro descreve o estudo das seis ligas; os dados abertos incluem, além dele, a continuidade natural da pesquisa.
+
+## Dicionário de dados — estudo principal {#sec-apd-dicionario}
+
+A tabela consolidada do estudo principal (`plan2k_wide`) tem uma linha por ensaio, com as condições e todas as respostas medidas. O Quadro @tbl-dicionario define cada variável.
+
+| Variável | Significado | Unidade | Papel |
+|:---------|:------------|:-------:|:------|
+| `Ligas` | Designação da liga (ex.: 1350o, 7075t6) | — | Fator / chave |
+| `Rm` | Limite de resistência à tração | MPa | Propriedade (entrada) |
+| `Vc` | Velocidade de corte | m/min | Fator (entrada) |
+| `ap` | Profundidade de corte | mm | Fator (entrada) |
+| `f` | Avanço | mm/volta | Fator (entrada) |
+| `Lub` | Lubri-refrigeração (Seco/MQF/Jorro) | categórica | Fator (entrada) |
+| `x2`–`x5` | Fatores codificados (−1 / +1) | — | Entrada codificada |
+| `Fc` | Força de corte | N | Resposta |
+| `Ff` | Força de avanço | N | Resposta |
+| `Fp` | Força passiva | N | Resposta |
+| `Pot` | Potência de usinagem | W | Resposta |
+| `Ra` | Rugosidade média | µm | Resposta |
+| `Rq` | Rugosidade (quadrática) | µm | Resposta |
+| `Rz` | Rugosidade (altura) | µm | Resposta |
+| `Temp` | Temperatura de corte | °C | Resposta |
+| `Vibra` | Vibração | m/s² | Resposta |
+
+: Dicionário de dados da tabela consolidada do estudo principal. {#tbl-dicionario}
+
+### Formatos e convenções
+
+- **Valores reais e codificados** — os fatores aparecem em unidades reais (`Vc`, `ap`, `f`) e na forma codificada (`x2`–`x5`, em −1/+1), derivada pela fórmula do Capítulo @sec-cap4;
+- **Formato longo vs. largo** — além da tabela larga (`plan2k_wide`, uma resposta por coluna), há versões em formato longo (`pcc`, `plan2k`), onde cada linha é uma observação e a coluna `Resp` identifica a resposta, com o valor em `Valor`. O formato longo é conveniente para filtrar por resposta; o largo, para ajustar modelos;
+- **Separador decimal** — os CSVs usam ponto como separador decimal (padrão internacional);
+- **Lubri-refrigeração** — três categorias: `Seco`, `MQF`, `Jorro`.
+
+## As tabelas disponíveis {#sec-apd-tabelas}
+
+O Quadro @tbl-arquivos lista os arquivos CSV publicados.
+
+| Arquivo | Conteúdo | Registros |
+|:--------|:---------|:---------:|
+| `plan2k_wide.csv` | Fatorial — formato largo (todas as respostas) | 138 |
+| `plan2k.csv` | Fatorial — formato longo | 1242 |
+| `pcc.csv` | Planejamento composto central — formato longo | 972 |
+| `teste_torneamento_6365t6_pibic_2023.csv` | Ensaios 6365-T6 (2023) | 54 |
+| `teste_torneamento_6365t6_pibic_2024.csv` | Ensaios 6365-T6 (2024) | 8 |
+| `teste_torneamento_6365t6_pibic_2024_long.csv` | 6365-T6 (2024) — formato longo | 16 |
+| `rugosidade_torneamento_6365t6_pibic_2024.csv` | Rugosidade 6365-T6 (2024) | 16 |
+| `potencia_tratada_torneamento_pibic_2024.csv` | Potência processada (2024) | 16 |
+| `tensao_corrente_6365t6_pibic_2024.csv` | Série temporal tensão/corrente | 568 |
+
+: Arquivos de dados publicados (os formatos _pc e _wide dos ensaios de 2023 também acompanham). {#tbl-arquivos}
+
+Nas tabelas da série 6365-T6, os campos seguem a mesma lógica: `Vc`, `ap`, `f` (condições), `XVc`/`Xap`/`Xf` ou `x1`–`x3` (codificados), e as respostas `PotW`/`Pot` (potência), `Ra`/`Rq`/`Rz` (rugosidade), `EspCav`/`Ec` (espessura do cavaco) e `Rc` (grau de recalque). Os sufixos numéricos (`Ra1`, `Ra2`…) indicam réplicas; o formato `_long` traz as réplicas empilhadas, com a coluna `rep`.
+
+## Acesso aos dados abertos {#sec-apd-acesso}
+
+Os dados são publicados como **recurso aberto**, sob licença que permite uso, reprodução e citação, no repositório de códigos do livro (Apêndice @sec-apendice-b), na pasta `dados/`. Lá, os CSVs e este dicionário ficam disponíveis para download.
+
+::: {.callout-note}
+## Como reproduzir as análises
+De posse dos CSVs, as análises do livro são reproduzíveis. Em R: `dados <- read.csv("dados/plan2k_wide.csv")`. Em Python: `pandas.read_csv("dados/plan2k_wide.csv")`. A partir daí, aplique os métodos dos Capítulos @sec-cap4 a @sec-cap6 (fatorial com FrF2, superfícies com rsm, otimização com GA/pymoo). Os códigos comentados estão no Apêndice @sec-apendice-b.
+:::
+
+::: {.callout-tip}
+## Ciência aberta
+Abrir os dados experimentais é um ato de ciência reproduzível — raro em estudos de usinagem, onde os dados costumam ficar trancados na tese. Ao disponibilizá-los, este livro convida o leitor a verificar, questionar e estender os resultados. É o convite que a boa ciência sempre faz: não confie, verifique.
+:::
