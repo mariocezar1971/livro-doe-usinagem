@@ -182,7 +182,7 @@ O resíduo de cada observação é a diferença entre o valor medido e o valor p
 - **Resíduos vs. ordem de execução** — deve ser aleatório. Uma tendência revela que a aleatorização falhou ou que houve deriva temporal (desgaste, aquecimento);
 - **Histograma dos resíduos** — deve parecer aproximadamente simétrico e centrado em zero.
 
-Se os resíduos passam nesses testes, o modelo está validado e as conclusões da ANOVA são confiáveis. Se falham, a mensagem é clara: o modelo precisa ser revisto — talvez transformando a resposta, talvez incluindo curvatura (o que leva ao planejamento composto central do próximo capítulo).
+Se os resíduos passam nesses testes, o modelo está validado e as conclusões da ANOVA são confiáveis. Se falham, a mensagem é clara: o modelo precisa ser revisto — talvez transformando a resposta, talvez incluindo curvatura (o que leva ao planejamento composto central, adiante).
 
 ::: {.callout-warning}
 ## Erro comum
@@ -372,7 +372,7 @@ Três ideias devem permanecer:
 2. **A ANOVA decide, o Pareto só ordena.** Magnitude de efeito não é significância; o teste F, com seus resíduos validados, é quem separa o real do acaso.
 3. **Dois níveis são triagem, não modelagem fina.** O 2^k identifica os fatores vitais; capturar curvatura exige o passo seguinte — o planejamento composto central.
 
-Justamente essa limitação — dois níveis não modelam curvatura — motiva o próximo capítulo. O @sec-cap5 apresenta o planejamento composto central (PCC) e as superfícies de resposta, que estendem o fatorial para modelar o comportamento quadrático e localizar pontos ótimos.
+Justamente essa limitação — dois níveis não modelam curvatura — motiva o passo seguinte da metodologia. O @sec-cap5 apresenta o planejamento composto central (PCC) e as superfícies de resposta, que estendem o fatorial para modelar o comportamento quadrático e localizar pontos ótimos.
 
 ## Para saber mais {#sec-cap4-saibamais}
 
