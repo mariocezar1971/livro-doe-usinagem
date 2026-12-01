@@ -3,7 +3,7 @@ title: "Planejamento fatorial 2^k"
 subtitle: "Investigando muitos fatores de uma vez, com poucos ensaios"
 author: "Mário Cezar dos Santos Jr."
 abstract: |
-  Este capítulo apresenta o planejamento fatorial em dois níveis (2^k), a ferramenta que operacionaliza o argumento do Capítulo 1: estudar vários fatores simultaneamente, capturar interações e separar sinal de ruído. Cobre a matriz 2^k, codificação de níveis, replicação e aleatorização; a estimativa de efeitos principais e de interações via contrastes; a análise de variância (ANOVA) interpretada; e a análise de resíduos que valida o modelo. Um exemplo resolvido com os dados reais do estudo de caso — o torneamento das ligas 1350-O e 7075-T6 — percorre todo o fluxo, e o código R (pacote FrF2) reproduz cada etapa. Fecha com exercícios com gabarito.
+  Este capítulo apresenta o planejamento fatorial em dois níveis (2^k), a ferramenta que operacionaliza o argumento do Capítulo 1: estudar vários fatores simultaneamente, capturar interações e separar sinal de ruído. Cobre a matriz 2^k, codificação de níveis, replicação e aleatorização; a estimativa de efeitos principais e de interações via contrastes; a análise de variância (ANOVA) interpretada; e a análise de resíduos que valida o modelo. Um exemplo resolvido com os dados reais do estudo de caso — o torneamento das ligas 1350-O e 7075-T6 — percorre todo o fluxo, e o código R (pacote FrF2) reproduz cada etapa. Fecha com três exercícios resolvidos passo a passo e dez exercícios propostos.
 ---
 
 ::: {.callout-tip}
@@ -209,7 +209,7 @@ A matriz 2³ com a coluna de resposta (força de usinagem média, valores ilustr
 
 ### Interpretando os efeitos
 
-Mesmo antes do cálculo formal, a tabela conta a história. Comparando as linhas onde só A muda (1 vs 2, 3 vs 4…), a força salta ~175 N sempre que a liga passa de mole (1350-O) para dura (7075-T6): **A tem efeito grande e positivo** — a metalurgia do Capítulo 2 em ação. Comparando onde só C muda, a força sobe ~130 N com o avanço: **C também importa**. Já B (velocidade): comparar 1 vs 3 dá variação pequena — **B tem efeito fraco** sobre a força.
+Mesmo antes do cálculo formal, a tabela conta a história. Comparando as linhas onde só A muda (1 vs 2, 3 vs 4…), a força salta cerca de 175 N num par típico quando a liga passa de mole (1350-O) para dura (7075-T6): **A tem efeito grande e positivo** — a metalurgia do Capítulo 2 em ação. Comparando onde só C muda, a força sobe ~130 N com o avanço: **C também importa**. Já B (velocidade): comparar 1 vs 3 dá variação pequena — **B tem efeito fraco** sobre a força.
 
 Isso ilustra o poder do fatorial: com 8 tratamentos, lemos os três efeitos principais e podemos calcular todas as interações — algo impossível no OFAT com o mesmo esforço.
 
@@ -295,6 +295,11 @@ F = 3224 em 7 e 8 GL,  p < 2e-16
 ```
 
 O `summary()` traz os coeficientes (metade dos efeitos, na convenção do R), seus erros-padrão, valores t e p-valores — a ANOVA dos efeitos, pronta para leitura. A liga e o avanço dominam (efeitos $\approx 206$ N e $161$ N), e o modelo explica praticamente toda a variação ($R^2=0{,}9996$).
+
+::: {.callout-note}
+## Por que o R dá 206 e 161, e a conta manual dá 207,5 e 162,5?
+A conta manual dos exercícios usa só a Tabela @tbl-exemplo-matriz (uma réplica, 8 ensaios) e dá **162,5 N** para o avanço e **207,5 N** para a liga. O R usa as **duas** réplicas (16 ensaios) e dá **161 N** e **206 N**. É o mesmo método — muda só quantos dados entram no contraste.
+:::
 
 ### Visualizando: Pareto e interações
 
@@ -471,3 +476,10 @@ Contraste → efeito → soma de quadrados são a **mesma informação** vista d
 9. **Aleatorização.** Um aluno executou todos os ensaios de nível baixo de velocidade pela manhã e os de nível alto à tarde. Que problema isso cria? Como a aleatorização o evita?
 
 10. **Código R.** Modifique o código FrF2 do capítulo para um planejamento 2⁴ (quatro fatores) com 3 réplicas, adicionando um quarto fator "profundidade de corte" ($a_p$) variando entre 1 e 4 mm. Escreva a chamada `FrF2()` completa.
+
+*As respostas dos exercícios propostos estão no livro completo.*
+
+::: {.callout-tip}
+## Chegou até aqui?
+Este foi **1 de 18 capítulos**. O livro completo traz o estudo de caso real (seis ligas de alumínio), o planejamento composto central e as superfícies de resposta, a otimização multirresposta e **todo o código em R e Python** — além do gabarito dos exercícios propostos. [Garantir na pré-venda por R\$49 »](comprar.qmd)
+:::
