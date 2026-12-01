@@ -4,7 +4,7 @@ title: "Como adquirir o livro"
 
 # Como adquirir {.unnumbered}
 
-Esta página reúne o livro completo *Planejamento de Experimentos em Usinagem: Fatorial, RSM e otimização multiresposta aplicados às ligas de alumínio* — 12 capítulos, 4 apêndices e todo o código em R e Python.
+Esta página reúne o livro completo *Planejamento de Experimentos em Usinagem: Fatorial, RSM e otimização multiresposta aplicados às ligas de alumínio* — 18 capítulos, 4 apêndices e todo o código em R e Python.
 
 ::: {.callout-note}
 ## Lançamento em breve
