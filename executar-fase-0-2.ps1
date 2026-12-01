@@ -1,33 +1,37 @@
 # ============================================================================
 # executar-fase-0-2.ps1
 #
-# Orquestrador interativo da Fase 0.2 - Setup Ambiente de Producao
+# Orquestrador da Fase 0.2 - Setup Ambiente de Producao
 #
-# 6 etapas de verificacao/setup:
+# 6 verificacoes do ambiente (health check):
 #   1. Quarto CLI (versao + PATH)
 #   2. TinyTeX/LaTeX (para PDF)
 #   3. Diretorio do projeto Quarto book
 #   4. Configuracao _quarto.yml (html, pdf, epub)
-#   5. Engine R + Python (reticulate)
-#   6. Estrutura de pastas
-#
-# Modo:
-#   - Health check (verifica sem modificar) - padrao
-#   - Setup interativo (oferece instalacao/correcao quando faltando)
+#   5. Engines R + Python (reticulate)
+#   6. Estrutura de pastas + capitulos (contagem dinamica)
 #
 # Persistencia:
 #   setup/fase-0-2-progresso.json    - estado JSON
 #   setup/FASE_0_2_AMBIENTE.md       - relatorio Markdown
 #
 # USO:
-#   .\executar-fase-0-2.ps1                       # Health check completo
-#   .\executar-fase-0-2.ps1 -Etapa 1              # So verifica Quarto
-#   .\executar-fase-0-2.ps1 -Status               # Ver ultimo estado
-#   .\executar-fase-0-2.ps1 -QuickCheck           # Sem interacao
-#   .\executar-fase-0-2.ps1 -ProjectPath "C:\..." # Path especifico
-#   .\executar-fase-0-2.ps1 -Reset                # Zerar
+#   .\executar-fase-0-2.ps1                       # roda as 6 e atualiza o JSON
+#   .\executar-fase-0-2.ps1 -Etapa 4              # so uma verificacao
+#   .\executar-fase-0-2.ps1 -Status               # ver ultimo estado
+#   .\executar-fase-0-2.ps1 -QuickCheck           # sem interacao
+#   .\executar-fase-0-2.ps1 -ProjectPath "C:\..." # path especifico
+#   .\executar-fase-0-2.ps1 -Reset                # zerar
 #
-# 100% ASCII, PowerShell 5.1 compativel
+#   Conferir o registro:  Get-Content .\setup\fase-0-2-progresso.json
+#
+# ABRIR/RENDERIZAR (lembrete):
+#   start _book\index.html                        # abrir o HTML pronto
+#   quarto preview                                # preview (recarrega sozinho)
+#   quarto render --to html                       # so o site (igual GitHub Actions)
+#   Pausar o Dropbox na bandeja antes de render/commit (evita os error 32/362)
+#
+# 100% ASCII, PowerShell 5.1 compativel, UTF-8 sem BOM
 # ============================================================================
 
 param(
@@ -51,6 +55,7 @@ $Script:ArquivoDoc       = ".\setup\FASE_0_2_AMBIENTE.md"
 # Paths candidatos do projeto (auto-deteccao)
 $Script:PathsCandidatos = @(
     "$env:USERPROFILE\Dropbox\PROJETOS\APLICATIVOS\R_STUDIO\APLICATIVOS\LIVRO_DOE_USINAGEM",
+    "$env:USERPROFILE\Dropbox\PROGRAMACAO\R_STUDIO\APLICATIVOS\LIVRO_DOE_USINAGEM",
     "$env:USERPROFILE\Dropbox\PROGRAMACAO\LIVRO_DOE_USINAGEM",
     "$env:USERPROFILE\Documents\LIVRO_DOE_USINAGEM",
     (Get-Location).Path
@@ -61,7 +66,8 @@ $Script:PathsFerramentas = @{
     Quarto = @(
         "C:\Program Files\Quarto\bin\quarto.exe",
         "$env:LOCALAPPDATA\Programs\Quarto\bin\quarto.exe",
-        "$env:ProgramFiles\Quarto\bin\quarto.exe"
+        "$env:ProgramFiles\Quarto\bin\quarto.exe",
+        "C:\Program Files\RStudio\resources\app\bin\quarto\bin\quarto.exe"
     )
     Git = @(
         "C:\Program Files\Git\cmd\git.exe",
@@ -95,14 +101,8 @@ $Script:EstruturaEsperada = @(
     "setup"
 )
 
-# Capitulos esperados por parte
-$Script:CapitulosEsperados = @{
-    "parte-1" = @("cap-01-por-que-doe.qmd", "cap-02-metalurgia.qmd", "cap-03-torneamento.qmd")
-    "parte-2" = @("cap-04-fatorial.qmd", "cap-05-pcc-rsm.qmd", "cap-06-otimizacao.qmd")
-    "parte-3" = @("cap-07-projeto.qmd", "cap-08-fatorial-aluminio.qmd", "cap-09-rsm-pcc.qmd", "cap-10-otimizacao-global.qmd")
-    "parte-4" = @("cap-11-chao-fabrica.qmd", "cap-12-sintese.qmd")
-    "apendices" = @("apendice-a-instrumentacao.qmd", "apendice-b-codigos.qmd", "apendice-c-tabelas.qmd", "apendice-d-dados.qmd")
-}
+# Partes que contem capitulos (a contagem e dinamica - ver Verificar-Estrutura)
+$Script:PartesComCapitulos = @("parte-1", "parte-2", "parte-3", "parte-4")
 
 # ============================================================================
 # HELPERS DE OUTPUT
@@ -251,7 +251,7 @@ function Update-Documentacao($progresso) {
         $md += "**Verificada em:** $($v.verificada_em)`n`n---`n`n"
     }
 
-    # Adicionar secao de comandos uteis
+    # Comandos uteis
     $md += "## Comandos uteis`n`n"
     $md += "### Navegar para o projeto`n"
     $md += "``````powershell`n"
@@ -262,23 +262,29 @@ function Update-Documentacao($progresso) {
     }
     $md += "``````" + "`n`n"
 
+    $md += "### Abrir / previsualizar`n"
+    $md += "``````powershell`n"
+    $md += "start _book\index.html                            # abrir o HTML pronto`n"
+    $md += "quarto preview                                    # preview (recarrega sozinho)`n"
+    $md += "quarto preview parte-2\cap-04-fatorial.qmd        # preview de um capitulo`n"
+    $md += "cd _book ; python -m http.server 8080            # servidor local -> http://localhost:8080`n"
+    $md += "``````" + "`n`n"
+
     $md += "### Renderizar`n"
     $md += "``````powershell`n"
-    $md += "quarto render --to html          # Apenas HTML (rapido)`n"
-    $md += "quarto render                    # Todos os formatos`n"
-    $md += "quarto render parte-1\cap-01-por-que-doe.qmd  # Um capitulo`n"
+    $md += "quarto render --to html          # so o site (igual ao GitHub Actions)`n"
+    $md += "quarto render                    # todos os formatos (html + pdf + epub)`n"
+    $md += "quarto render parte-1\cap-01-por-que-doe.qmd  # um capitulo`n"
     $md += "``````" + "`n`n"
 
-    $md += "### Preview (recomendado para escrever)`n"
+    $md += "### Se 'quarto' nao estiver no PATH`n"
     $md += "``````powershell`n"
-    $md += "quarto preview                                    # Livro inteiro`n"
-    $md += "quarto preview parte-2\cap-04-fatorial.qmd       # Um capitulo`n"
+    $md += "`$q = 'C:\Program Files\Quarto\bin\quarto.exe'`n"
+    $md += "& `$q render --to html`n"
+    $md += "# alternativa: rodar pela aba Terminal do RStudio (quarto ja no PATH)`n"
     $md += "``````" + "`n`n"
 
-    $md += "### Abrir HTML pronto`n"
-    $md += "``````powershell`n"
-    $md += "start _book\index.html`n"
-    $md += "``````" + "`n"
+    $md += "> Pausar o Dropbox na bandeja antes de render/commit (evita os error 32/362 / disk I/O).`n"
 
     $path = if (Test-Path $Script:ArquivoDoc) {
         (Resolve-Path $Script:ArquivoDoc).Path
@@ -295,7 +301,6 @@ function Update-Documentacao($progresso) {
 function Verificar-Quarto($progresso) {
     Write-Etapa "1" "Verificar Quarto CLI"
 
-    # Tentar detectar Quarto
     $quartoPath = $null
     foreach ($p in $Script:PathsFerramentas.Quarto) {
         if (Test-Path $p) {
@@ -323,7 +328,6 @@ function Verificar-Quarto($progresso) {
         return
     }
 
-    # Quarto encontrado - obter versao
     $quartoDir = Split-Path $quartoPath -Parent
     $env:PATH = "$quartoDir;$env:PATH"
 
@@ -334,7 +338,6 @@ function Verificar-Quarto($progresso) {
 
         Set-Verificacao $progresso "1" "Quarto CLI" "OK" "Versao $versao em $quartoPath" "" | Out-Null
 
-        # Verificar se versao e recente
         if ($versao -match '(\d+)\.(\d+)') {
             $major = [int]$Matches[1]
             $minor = [int]$Matches[2]
@@ -358,7 +361,6 @@ function Verificar-Quarto($progresso) {
 function Verificar-TinyTeX($progresso) {
     Write-Etapa "2" "Verificar TinyTeX / LaTeX (para renderizar PDF)"
 
-    # Verificar via quarto tools check tinytex
     if (Get-Command quarto -ErrorAction SilentlyContinue) {
         try {
             Write-Info "Verificando TinyTeX via 'quarto check'..."
@@ -376,7 +378,6 @@ function Verificar-TinyTeX($progresso) {
         }
     }
 
-    # Fallback: procurar pdflatex.exe
     $pdflatex = @(
         "$env:APPDATA\TinyTeX\bin\windows\pdflatex.exe",
         "$env:LOCALAPPDATA\Programs\TinyTeX\bin\windows\pdflatex.exe",
@@ -426,11 +427,9 @@ function Verificar-TinyTeX($progresso) {
 function Verificar-Projeto($progresso) {
     Write-Etapa "3" "Localizar diretorio do projeto Quarto book"
 
-    # Se path foi passado como parametro, usar
     if ($ProjectPath -and (Test-Path $ProjectPath)) {
         $encontrado = (Resolve-Path $ProjectPath).Path
     } else {
-        # Auto-detectar
         $encontrado = $null
         foreach ($p in $Script:PathsCandidatos) {
             if (Test-Path $p) {
@@ -462,7 +461,6 @@ function Verificar-Projeto($progresso) {
     Write-OK "Projeto encontrado: $encontrado"
     $progresso.project_path = $encontrado
 
-    # Verificar _quarto.yml
     $ymlPath = Join-Path $encontrado "_quarto.yml"
     $ymlSize = (Get-Item $ymlPath).Length
     Write-Item "  _quarto.yml: $ymlSize bytes"
@@ -474,7 +472,7 @@ function Verificar-Projeto($progresso) {
 }
 
 # ============================================================================
-# ETAPA 4 - CONFIGURACAO _quarto.yml
+# ETAPA 4 - CONFIGURACAO _quarto.yml  (deteccao multilinha corrigida)
 # ============================================================================
 function Verificar-QuartoYml($progresso) {
     Write-Etapa "4" "Verificar configuracao _quarto.yml (html, pdf, epub)"
@@ -498,11 +496,12 @@ function Verificar-QuartoYml($progresso) {
 
     $conteudo = Get-Content $ymlPath -Raw -Encoding UTF8
 
-    # Verificar formatos configurados
+    # Deteccao robusta: regex em modo multilinha (?m) - uma linha indentada "  html:" etc.
+    # (o bug antigo usava ^ sem (?m), entao so reconhecia o primeiro formato e marcava pdf/epub ausentes)
     $formatos = @{
-        html = $conteudo -match '^\s*html:'  -or $conteudo -match 'format:\s*\r?\n\s*html:'
-        pdf  = $conteudo -match '^\s*pdf:'   -or $conteudo -match 'format:\s*\r?\n[^p]*pdf:'
-        epub = $conteudo -match '^\s*epub:'  -or $conteudo -match 'format:\s*\r?\n[^e]*epub:'
+        html = [bool]([regex]::IsMatch($conteudo, '(?m)^\s+html:'))
+        pdf  = [bool]([regex]::IsMatch($conteudo, '(?m)^\s+pdf:'))
+        epub = [bool]([regex]::IsMatch($conteudo, '(?m)^\s+epub:'))
     }
 
     Write-Info "Formatos configurados:"
@@ -517,15 +516,14 @@ function Verificar-QuartoYml($progresso) {
         }
     }
 
-    # Verificar campos importantes
     Write-Info ""
     Write-Info "Campos essenciais:"
     $campos = @{
-        title       = $conteudo -match 'title:\s*"([^"]+)"'
-        author      = $conteudo -match 'author:'
-        site_url    = $conteudo -match 'site-url:'
-        bibliography = $conteudo -match 'bibliography:'
-        chapters    = $conteudo -match 'chapters:'
+        title        = [bool]([regex]::IsMatch($conteudo, '(?m)^\s*title:\s*"'))
+        author       = [bool]([regex]::IsMatch($conteudo, '(?m)^\s*author:'))
+        site_url     = [bool]([regex]::IsMatch($conteudo, '(?m)^\s*site-url:'))
+        bibliography = [bool]([regex]::IsMatch($conteudo, '(?m)^\s*bibliography:'))
+        chapters     = [bool]([regex]::IsMatch($conteudo, '(?m)^\s*chapters:'))
     }
 
     foreach ($c in $campos.Keys) {
@@ -552,7 +550,6 @@ function Verificar-QuartoYml($progresso) {
 function Verificar-Engines($progresso) {
     Write-Etapa "5" "Verificar Engines R + Python (reticulate)"
 
-    # R
     Write-Info "R / Rscript:"
     $rPath = $null
     foreach ($p in $Script:PathsFerramentas.R) {
@@ -571,7 +568,6 @@ function Verificar-Engines($progresso) {
             Write-OK "  $rVersao"
             Write-Item "  Path: $rPath"
 
-            # Verificar reticulate
             Write-Info ""
             Write-Info "Testando pacote reticulate no R..."
             $testeReticulate = & $rPath -e "if (requireNamespace('reticulate', quietly=TRUE)) cat('OK') else cat('AUSENTE')" 2>&1
@@ -590,7 +586,6 @@ function Verificar-Engines($progresso) {
         Write-Item "  Instalar: https://cran.r-project.org/bin/windows/base/"
     }
 
-    # Python
     Write-Host ""
     Write-Info "Python:"
     $pyPath = $null
@@ -620,7 +615,6 @@ function Verificar-Engines($progresso) {
         Write-Item "  Ou: winget install --id Python.Python.3.13"
     }
 
-    # Status geral
     if ($rPath -and $pyPath) {
         Set-Verificacao $progresso "5" "Engines R + Python" "OK" "R: $rPath | Python: $pyPath" "" | Out-Null
     } elseif ($rPath) {
@@ -634,10 +628,10 @@ function Verificar-Engines($progresso) {
 }
 
 # ============================================================================
-# ETAPA 6 - ESTRUTURA DE PASTAS
+# ETAPA 6 - ESTRUTURA DE PASTAS + CAPITULOS (contagem dinamica)
 # ============================================================================
 function Verificar-Estrutura($progresso) {
-    Write-Etapa "6" "Verificar estrutura de pastas"
+    Write-Etapa "6" "Verificar estrutura de pastas e capitulos"
 
     if (-not $progresso.project_path -or -not (Test-Path $progresso.project_path)) {
         Write-Err "Diretorio do projeto nao definido - rode Etapa 3 primeiro"
@@ -664,36 +658,29 @@ function Verificar-Estrutura($progresso) {
             }
         }
 
-        # Verificar capitulos
+        # Capitulos: contagem DINAMICA (nunca fica desatualizada)
         Write-Host ""
-        Write-Info "Capitulos esperados:"
+        Write-Info "Capitulos (.qmd) por parte:"
         $capsOk = 0
-        $capsTotal = 0
-
-        foreach ($parte in $Script:CapitulosEsperados.Keys) {
-            foreach ($cap in $Script:CapitulosEsperados[$parte]) {
-                $capsTotal++
-                $capPath = Join-Path $parte $cap
-                if (Test-Path $capPath) {
-                    $tamanho = (Get-Item $capPath).Length
-                    if ($tamanho -gt 3000) {
-                        Write-OK "  $capPath ($tamanho bytes - substancial)"
-                    } elseif ($tamanho -gt 500) {
-                        Write-Item "  [~] $capPath ($tamanho bytes - stub)"
-                    } else {
-                        Write-Warn "  [!] $capPath ($tamanho bytes - vazio?)"
-                    }
-                    $capsOk++
-                } else {
-                    Write-Warn "  [X] $capPath (AUSENTE)"
-                }
+        foreach ($parte in $Script:PartesComCapitulos) {
+            if (Test-Path $parte) {
+                $caps = @(Get-ChildItem -Path $parte -Filter "cap-*.qmd" -File -ErrorAction SilentlyContinue)
+                Write-OK ("  " + $parte + ": " + $caps.Count + " capitulos")
+                $capsOk += $caps.Count
+            } else {
+                Write-Warn ("  " + $parte + ": (pasta ausente)")
             }
         }
 
-        Write-Host ""
-        Write-Info "Resumo: $pastasOk/$($Script:EstruturaEsperada.Count) pastas | $capsOk/$capsTotal capitulos"
+        $apend = 0
+        if (Test-Path "apendices") {
+            $apend = @(Get-ChildItem -Path "apendices" -Filter "apendice-*.qmd" -File -ErrorAction SilentlyContinue).Count
+            Write-OK ("  apendices: " + $apend + " arquivos")
+        }
 
-        # Oferecer criar pastas faltantes
+        Write-Host ""
+        Write-Info ("Resumo: " + $pastasOk + "/" + $Script:EstruturaEsperada.Count + " pastas | " + $capsOk + " capitulos | " + $apend + " apendices")
+
         if ($pastasFalta.Count -gt 0) {
             Write-Host ""
             if (Ask-YesNo "Criar $($pastasFalta.Count) pastas faltantes?" "N") {
@@ -704,11 +691,11 @@ function Verificar-Estrutura($progresso) {
             }
         }
 
-        $status = if ($pastasOk -eq $Script:EstruturaEsperada.Count -and $capsOk -eq $capsTotal) { "OK" }
+        $status = if ($pastasOk -eq $Script:EstruturaEsperada.Count -and $capsOk -gt 0) { "OK" }
                   elseif ($pastasOk -ge 5) { "AVISO" }
                   else { "ERRO" }
 
-        Set-Verificacao $progresso "6" "Estrutura de pastas" $status "$pastasOk/$($Script:EstruturaEsperada.Count) pastas, $capsOk/$capsTotal capitulos" "" | Out-Null
+        Set-Verificacao $progresso "6" "Estrutura de pastas" $status "$pastasOk/$($Script:EstruturaEsperada.Count) pastas, $capsOk capitulos, $apend apendices" "" | Out-Null
 
     } finally {
         Pop-Location
@@ -768,6 +755,9 @@ function Mostrar-Status($progresso) {
         Write-Host $linha -ForegroundColor $cor
     }
 
+    $oks = ($progresso.verificacoes | Where-Object { $_.status -eq "OK" }).Count
+    Write-Host ""
+    if ($oks -eq 6) { Write-OK "6/6 OK - ambiente 100% pronto" } else { Write-Info "$oks/6 OK" }
     Write-Host ""
     Write-Info "Progresso salvo em: $Script:ArquivoProgresso"
     Write-Info "Documentacao em:    $Script:ArquivoDoc"
@@ -786,24 +776,31 @@ function Mostrar-Comandos($progresso) {
     }
 
     Write-Host ""
+    Write-Info "Abrir / previsualizar:"
+    Write-Host "  start _book\index.html                            # abrir o HTML pronto" -ForegroundColor White
+    Write-Host "  quarto preview                                    # preview (recarrega sozinho)" -ForegroundColor White
+    Write-Host "  quarto preview parte-2\cap-04-fatorial.qmd        # preview de um capitulo" -ForegroundColor White
+    Write-Host "  cd _book ; python -m http.server 8080            # servidor local -> http://localhost:8080" -ForegroundColor White
+
+    Write-Host ""
     Write-Info "Renderizar:"
-    Write-Host "  quarto render --to html          # Apenas HTML (rapido)" -ForegroundColor White
-    Write-Host "  quarto render                    # Todos os formatos" -ForegroundColor White
-    Write-Host "  quarto render parte-1\cap-01-por-que-doe.qmd  # Um capitulo" -ForegroundColor White
+    Write-Host "  quarto render --to html          # so o site (igual ao GitHub Actions)" -ForegroundColor White
+    Write-Host "  quarto render                    # todos os formatos (html + pdf + epub)" -ForegroundColor White
+    Write-Host "  quarto render parte-1\cap-01-por-que-doe.qmd  # um capitulo" -ForegroundColor White
 
     Write-Host ""
-    Write-Info "Preview (recomendado para escrever):"
-    Write-Host "  quarto preview                                    # Livro inteiro" -ForegroundColor White
-    Write-Host "  quarto preview parte-2\cap-04-fatorial.qmd       # Um capitulo" -ForegroundColor White
+    Write-Info "Se 'quarto' nao estiver no PATH, usar o caminho completo:"
+    Write-Host "  `$q = 'C:\Program Files\Quarto\bin\quarto.exe'" -ForegroundColor White
+    Write-Host "  & `$q render --to html" -ForegroundColor White
+    Write-Host "  (alternativa: aba Terminal do RStudio, onde o quarto ja esta no PATH)" -ForegroundColor Gray
 
     Write-Host ""
-    Write-Info "Abrir HTML pronto:"
-    Write-Host "  start _book\index.html" -ForegroundColor White
+    Write-Warn "Pausar o Dropbox na bandeja antes de render/commit (evita os error 32/362 / disk I/O)"
 
     Write-Host ""
     Write-Info "Diagnostico:"
-    Write-Host "  quarto check                     # Diagnostico completo" -ForegroundColor White
-    Write-Host "  quarto --version                 # Versao do Quarto" -ForegroundColor White
+    Write-Host "  quarto check                     # diagnostico completo" -ForegroundColor White
+    Write-Host "  quarto --version                 # versao do Quarto" -ForegroundColor White
 }
 
 # ============================================================================
@@ -812,27 +809,22 @@ function Mostrar-Comandos($progresso) {
 function Executar-Todas($progresso) {
     Write-Titulo "FASE 0.2 - SETUP AMBIENTE DE PRODUCAO"
 
-    Write-Info "Este orquestrador vai verificar 6 componentes do ambiente:"
+    Write-Info "Verificando 6 componentes do ambiente:"
     Write-Item "  1. Quarto CLI"
     Write-Item "  2. TinyTeX / LaTeX (para PDF)"
     Write-Item "  3. Diretorio do projeto Quarto"
     Write-Item "  4. Configuracao _quarto.yml"
     Write-Item "  5. Engines R + Python"
-    Write-Item "  6. Estrutura de pastas"
+    Write-Item "  6. Estrutura de pastas + capitulos"
     Write-Host ""
 
-    # Corrigir PATH primeiro (esta sessao)
     Write-Info "Corrigindo PATH para esta sessao..."
     $adicionados = Fix-Path
     if ($adicionados.Count -gt 0) {
-        foreach ($a in $adicionados) {
-            Write-OK "  $a"
-        }
+        foreach ($a in $adicionados) { Write-OK "  $a" }
     } else {
-        Write-Item "  (nada a adicionar - PATH ja tem ferramentas ou nao encontradas)"
+        Write-Item "  (nada a adicionar - PATH ja tem as ferramentas ou nao encontradas)"
     }
-
-    if (-not (Ask-YesNo "Prosseguir com verificacoes?")) { return }
 
     Verificar-Quarto    $progresso
     Verificar-TinyTeX   $progresso
@@ -845,7 +837,6 @@ function Executar-Todas($progresso) {
     Write-Titulo "FASE 0.2 - VERIFICACAO CONCLUIDA"
     Mostrar-Status $progresso
 
-    # Contar OKs
     $oks = ($progresso.verificacoes | Where-Object { $_.status -eq "OK" }).Count
     $avisos = ($progresso.verificacoes | Where-Object { $_.status -eq "AVISO" }).Count
     $erros = ($progresso.verificacoes | Where-Object { $_.status -eq "ERRO" }).Count
@@ -867,13 +858,11 @@ function Executar-Todas($progresso) {
 # EXECUCAO PRINCIPAL
 # ============================================================================
 
-# Verificar pasta setup/
 if (-not (Test-Path $Script:PastaSetup)) {
     New-Item -ItemType Directory -Path $Script:PastaSetup -Force | Out-Null
     Write-OK "Pasta setup/ criada"
 }
 
-# Reset se solicitado
 if ($Reset) {
     if (Ask-YesNo "ATENCAO: isto vai apagar as verificacoes. Confirmar?" "N") {
         Remove-Item $Script:ArquivoProgresso -ErrorAction SilentlyContinue
@@ -883,10 +872,8 @@ if ($Reset) {
     exit 0
 }
 
-# Carregar progresso
 $progresso = Initialize-Progresso
 
-# Status
 if ($Status) {
     Mostrar-Status $progresso
     Write-Host ""
@@ -894,10 +881,8 @@ if ($Status) {
     exit 0
 }
 
-# Corrigir PATH sempre (silencioso se nao for verboso)
 Fix-Path | Out-Null
 
-# Executar etapa especifica
 if ($Etapa -gt 0) {
     switch ($Etapa) {
         1 { Verificar-Quarto    $progresso }
@@ -912,7 +897,6 @@ if ($Etapa -gt 0) {
     exit 0
 }
 
-# Executar tudo
 Executar-Todas $progresso
 
 Write-Host ""

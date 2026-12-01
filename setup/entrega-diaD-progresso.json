@@ -1,0 +1,38 @@
+{
+    "fase":  "Entrega no dia D (Fase 8, Passo 8)",
+    "modo_entrega":  "agendada",
+    "data_d":  "2026-12-01",
+    "criado_em":  "2026-11-03 14:35",
+    "checklist":  [
+                      {
+                          "id":  1,
+                          "nome":  "Modo de entrega definido (imediata ou agendada)",
+                          "feito":  true
+                      },
+                      {
+                          "id":  2,
+                          "nome":  "Data D definida (obrigatorio no modo agendada)",
+                          "feito":  true
+                      },
+                      {
+                          "id":  3,
+                          "nome":  "Kiwify: aula Baixar o livro \u003e Liberacao conforme o modo",
+                          "feito":  true
+                      },
+                      {
+                          "id":  4,
+                          "nome":  "PDF e EPUB FINAIS nos anexos (nao um provisorio)",
+                          "feito":  true
+                      },
+                      {
+                          "id":  5,
+                          "nome":  "Alteracoes salvas no Kiwify",
+                          "feito":  true
+                      },
+                      {
+                          "id":  6,
+                          "nome":  "Compradores avisados da data (recomendado no modo agendada)",
+                          "feito":  true
+                      }
+                  ]
+}

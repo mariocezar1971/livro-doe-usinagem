@@ -1,0 +1,41 @@
+{
+    "fase":  "Divulgacao Caminho A (LinkedIn + contatos)",
+    "criado_em":  "2026-11-10 14:26",
+    "passos":  [
+                   {
+                       "id":  1,
+                       "data":  "2026-11-10",
+                       "titulo":  "Post 1 - Anuncio",
+                       "acao":  "LinkedIn: anunciar livro + data 01/12; convidar p/ amostra (comentar quero)",
+                       "feito":  true
+                   },
+                   {
+                       "id":  2,
+                       "data":  "2026-11-17",
+                       "titulo":  "Post 2 - Amostra",
+                       "acao":  "LinkedIn: Cap 4 gratis (link vitrine); pedir feedback e frase p/ citar",
+                       "feito":  false
+                   },
+                   {
+                       "id":  3,
+                       "data":  "2026-11-24",
+                       "titulo":  "Post 3 - Pre-venda",
+                       "acao":  "LinkedIn: abertura R$49/100 vagas + link; COMECAR mensagens diretas",
+                       "feito":  false
+                   },
+                   {
+                       "id":  4,
+                       "data":  "2026-11-29",
+                       "titulo":  "Post 4 - Urgencia",
+                       "acao":  "LinkedIn: vagas/desconto acabando + link",
+                       "feito":  false
+                   },
+                   {
+                       "id":  5,
+                       "data":  "2026-12-01",
+                       "titulo":  "Post 5 - Lancamento",
+                       "acao":  "LinkedIn: lancado + link; mensagens diretas; agradecer pre-venda",
+                       "feito":  false
+                   }
+               ]
+}

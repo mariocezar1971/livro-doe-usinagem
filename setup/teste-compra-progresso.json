@@ -1,0 +1,43 @@
+{
+    "fase":  "Transacao teste (Fase 8, Passo 7)",
+    "modo":  "real",
+    "aprovado":  true,
+    "criado_em":  "2026-10-27 16:35",
+    "checklist":  [
+                      {
+                          "id":  1,
+                          "nome":  "Modo definido (sandbox OU compra real R$49 no Pix)",
+                          "feito":  true
+                      },
+                      {
+                          "id":  2,
+                          "nome":  "Pagamento confirmado no painel Kiwify (Vendas)",
+                          "feito":  true
+                      },
+                      {
+                          "id":  3,
+                          "nome":  "Email de acesso recebido (conferir tambem o spam)",
+                          "feito":  true
+                      },
+                      {
+                          "id":  4,
+                          "nome":  "Login na area de membros funciona",
+                          "feito":  true
+                      },
+                      {
+                          "id":  5,
+                          "nome":  "PDF baixado e abre com o conteudo certo",
+                          "feito":  true
+                      },
+                      {
+                          "id":  6,
+                          "nome":  "EPUB baixado e abre num leitor (celular/Calibre)",
+                          "feito":  true
+                      },
+                      {
+                          "id":  7,
+                          "nome":  "Reembolso efetuado (so se foi compra real)",
+                          "feito":  true
+                      }
+                  ]
+}

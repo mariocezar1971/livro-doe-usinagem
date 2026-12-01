@@ -1,0 +1,39 @@
+{
+    "fase":  "Capitulo de amostra (Fase 8, Semana -4)",
+    "link_amostra":  "https://mariocezar1971.github.io/livro-doe-usinagem/amostra-cap-04.html",
+    "email_enviado":  false,
+    "meta_feedback":  20,
+    "feedback_recebidos":  0,
+    "depoimentos":  [
+
+                    ],
+    "criado_em":  "2026-11-03 15:10",
+    "checklist":  [
+                      {
+                          "id":  1,
+                          "nome":  "Link do Cap 4 de amostra definido",
+                          "feito":  true
+                      },
+                      {
+                          "id":  2,
+                          "nome":  "Post 2 do LinkedIn publicado (amostra Cap 4, 17/11)",
+                          "feito":  false
+                      },
+                      {
+                          "id":  3,
+                          "nome":  "Feedback pedido a 20 leitores beta",
+                          "feito":  false
+                      },
+                      {
+                          "id":  4,
+                          "nome":  "Feedback recebido (meta: 20)",
+                          "feito":  false
+                      },
+                      {
+                          "id":  5,
+                          "nome":  "Depoimentos REAIS coletados (landing/LinkedIn)",
+                          "feito":  false
+                      }
+                  ],
+    "post_publicado":  false
+}

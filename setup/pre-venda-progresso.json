@@ -1,0 +1,55 @@
+{
+    "fase":  "Pre-venda (Fase 8, Semana -2)",
+    "preco_prevenda":  49,
+    "preco_cheio":  79,
+    "limite":  100,
+    "vendidas":  0,
+    "link_kiwify":  "https://pay.kiwify.com.br/N1mcAx2",
+    "data_d":  "2026-12-01",
+    "criado_em":  "2026-10-27 16:24",
+    "checklist":  [
+                      {
+                          "id":  1,
+                          "nome":  "Produto digital criado no Kiwify (nome + descricao)",
+                          "feito":  true
+                      },
+                      {
+                          "id":  2,
+                          "nome":  "PDF + EPUB finais subidos e baixando",
+                          "feito":  false
+                      },
+                      {
+                          "id":  3,
+                          "nome":  "Oferta pre-venda R$49 (ancoragem R$79) configurada",
+                          "feito":  false
+                      },
+                      {
+                          "id":  4,
+                          "nome":  "Checkout: Pix + cartao + boleto",
+                          "feito":  true
+                      },
+                      {
+                          "id":  5,
+                          "nome":  "Garantia de 7 dias",
+                          "feito":  false
+                      },
+                      {
+                          "id":  6,
+                          "nome":  "Transacao teste OK (compra -\u003e email -\u003e download)",
+                          "feito":  false
+                      },
+                      {
+                          "id":  7,
+                          "nome":  "Link de checkout copiado (use -DefinirLink)",
+                          "feito":  true
+                      },
+                      {
+                          "id":  8,
+                          "nome":  "Data D definida (use -DefinirDataD)",
+                          "feito":  true
+                      }
+                  ],
+    "emails_log":  [
+
+                   ]
+}
