@@ -1,15 +1,21 @@
 #Requires -Version 5.1
 <#
 ================================================================================
- commit-fase.ps1  (v2)
+ commit-fase.ps1  (v2.1)
  Wrapper de commit+push das fases + modo STANDALONE seguro.
  Livro: Planejamento de Experimentos em Usinagem
 ================================================================================
 
- NOVIDADES v2
+ MUDANCAS v2.1
+   - Dropbox e pausado SOMENTE no render (-Render). Commit simples nao mexe
+     no Dropbox (antes ele matava/reabria em todo commit e poluia o console).
+   - Trava anti-vazamento ignora REMOCOES (permite 'git rm' de internos) e
+     bloqueia apenas arquivos adicionados/alterados. Inclui *.bak.
+
+ MUDANCAS v2 (mantidas)
    - Trava anti-vazamento (CF_GuardaVazamento) roda antes de TODO commit.
    - Modo standalone: .\commit-fase.ps1  (git add -A + trava + commit + push).
-   - Pausa o Dropbox; rejeita mensagem vazia/placeholder.
+   - Rejeita mensagem vazia/placeholder.
    - Interface Commit-Fase PRESERVADA (Titulo, Arquivos, AutoPush, Repo).
 
  USO WRAPPER (igual a antes; nao quebra os orquestradores de fase):
@@ -51,6 +57,7 @@ $script:CFPadroesBloqueados = @(
     '(^|/)RELATORIO_',
     '(^|/)COMANDOS_UTEIS\.',
     '\.mm$',
+    '\.bak(\.|$)',
     '(^|/)executar-amostra\.ps1$',
     '(^|/)executar-divulgacao\.ps1$',
     '(^|/)executar-pre-venda\.ps1$',
@@ -61,13 +68,19 @@ $script:CFPadroesBloqueados = @(
 )
 
 function CF_ArquivosInternosNoStage {
-    $staged = git diff --cached --name-only 2>$null
-    if([string]::IsNullOrWhiteSpace($staged)){ return @() }
+    # Usa --name-status para IGNORAR remocoes (status D): queremos poder
+    # remover internos do repo. Bloqueia apenas A/M/R/C (o que fica no commit).
+    $out = git diff --cached --name-status 2>$null
+    if([string]::IsNullOrWhiteSpace($out)){ return @() }
     $hits = @()
-    foreach($f in ($staged -split "`r?`n")){
-        if([string]::IsNullOrWhiteSpace($f)){ continue }
+    foreach($line in ($out -split "`r?`n")){
+        if([string]::IsNullOrWhiteSpace($line)){ continue }
+        $parts = $line -split "`t"
+        $st = $parts[0]
+        if($st -like 'D*'){ continue }      # remocao: permitida
+        $path = $parts[-1]                   # rename/copy -> destino e o ultimo campo
         foreach($p in $script:CFPadroesBloqueados){
-            if($f -match $p){ $hits += $f; break }
+            if($path -match $p){ $hits += $path; break }
         }
     }
     return $hits
@@ -125,7 +138,7 @@ function Commit-Fase {
         return
     }
 
-    # TRAVA ANTI-VAZAMENTO (novo em v2)
+    # TRAVA ANTI-VAZAMENTO
     if (-not (CF_GuardaVazamento)) { return }
     $staged = git diff --cached --name-only 2>$null
     if ([string]::IsNullOrWhiteSpace($staged)) {
@@ -180,7 +193,7 @@ function CF_StopDropbox {
     $proc = Get-Process -Name Dropbox -ErrorAction SilentlyContinue
     if($proc){
         try { $script:CFDropboxExe = $proc[0].Path } catch { $script:CFDropboxExe = $null }
-        Write-Host "  [..] Pausando Dropbox para evitar locks..." -ForegroundColor Gray
+        Write-Host "  [..] Pausando Dropbox para evitar locks no render..." -ForegroundColor Gray
         Stop-Process -Name Dropbox -Force -ErrorAction SilentlyContinue
         Start-Sleep -Seconds 2
     } else { $script:CFDropboxExe = $null }
@@ -188,7 +201,7 @@ function CF_StopDropbox {
 function CF_StartDropbox {
     if($script:CFDropboxExe -and (Test-Path $script:CFDropboxExe)){
         Write-Host "  [..] Reabrindo Dropbox..." -ForegroundColor Gray
-        Start-Process $script:CFDropboxExe
+        Start-Process -FilePath $script:CFDropboxExe -WindowStyle Hidden -ErrorAction SilentlyContinue | Out-Null
     }
 }
 
@@ -209,64 +222,62 @@ function Invoke-CFSubida {
     Write-Host ("[OK] Git OK (branch: " + $branch + ")") -ForegroundColor Green
     if(-not $temGh){ Write-Host "[!!] gh nao encontrado: vou pular o acompanhamento da Action" -ForegroundColor Yellow }
 
-    if(-not $SemPausarDropbox){ CF_StopDropbox }
-    try {
-        if($Render){
-            $quarto = Get-Command quarto -ErrorAction SilentlyContinue
-            if($quarto){ Write-Host "`n=== quarto render ===" -ForegroundColor Yellow; quarto render }
-            else { Write-Host "[!!] quarto nao encontrado - pulei o render" -ForegroundColor Yellow }
-        }
-
-        $status = git status --porcelain 2>$null
-        if([string]::IsNullOrWhiteSpace($status)){ Write-Host "[OK] Arvore limpa - nada para subir." -ForegroundColor Green; return }
-        Write-Host "`n=== Mudancas pendentes ===" -ForegroundColor Yellow
-        git status --short
-
-        $fazerTudo = [bool]$Tudo
-        if(-not $fazerTudo){ $fazerTudo = CF_Confirmar "Adicionar TODAS as mudancas (respeitando .gitignore)?" $true }
-        if($fazerTudo){
-            git add -A
-        } else {
-            Write-Host "  Informe os caminhos separados por espaco (ENTER cancela):" -ForegroundColor Gray
-            $paths = Read-Host "  Arquivos"
-            if([string]::IsNullOrWhiteSpace($paths)){ Write-Host "[!!] Cancelado." -ForegroundColor Yellow; return }
-            foreach($p in ($paths -split '\s+')){ if($p){ git add -- $p 2>$null } }
-        }
-
-        if(-not (CF_GuardaVazamento)){ return }
-        $staged = git diff --cached --name-only 2>$null
-        if([string]::IsNullOrWhiteSpace($staged)){ Write-Host "[!!] Nada no stage apos a trava." -ForegroundColor Yellow; return }
-        Write-Host "`n=== Vai ao commit ===" -ForegroundColor Yellow
-        git diff --cached --name-only | ForEach-Object { Write-Host ("  + " + $_) }
-
-        $msg = $Mensagem
-        while([string]::IsNullOrWhiteSpace($msg)){
-            $msg = Read-Host "`n  Mensagem de commit (curta e descritiva)"
-            if([string]::IsNullOrWhiteSpace($msg)){ Write-Host "  [!!] Nao pode ser vazia." -ForegroundColor Yellow }
-            elseif($msg -eq "assunto curto"){ Write-Host "  [!!] Use uma mensagem real, nao o placeholder." -ForegroundColor Yellow; $msg = "" }
-        }
-        if(-not (CF_Confirmar "Confirmar commit?" $true)){ Write-Host "[!!] Cancelado (stage preservado)." -ForegroundColor Yellow; return }
-        git commit -m $msg
-        if($LASTEXITCODE -ne 0){ Write-Host "[XX] commit falhou" -ForegroundColor Red; return }
-        Write-Host "[OK] commit criado" -ForegroundColor Green
-        git log --oneline -1
-
-        if($AutoPush -or (CF_Confirmar "Push para o GitHub agora?" $true)){
-            git push
-            if($LASTEXITCODE -ne 0){ Write-Host "[XX] push falhou" -ForegroundColor Red; return }
-            Write-Host "[OK] push concluido - a Action vai publicar em ~3 min" -ForegroundColor Green
-            if($temGh){
-                Start-Sleep -Seconds 6
-                $runId = gh run list --repo $Repo --limit 1 --json databaseId --jq '.[0].databaseId' 2>$null
-                if($runId){ Write-Host ("  acompanhando run " + $runId + " (Ctrl+C sai sem cancelar o deploy)") -ForegroundColor Gray; gh run watch $runId --repo $Repo 2>$null }
-                else { gh run list --repo $Repo --limit 3 2>$null }
-            }
-        } else {
-            Write-Host "[!!] Commit feito; push NAO realizado. Rode 'git push' quando quiser." -ForegroundColor Yellow
-        }
+    # Render opcional - unico ponto que pausa o Dropbox (lock de arquivos)
+    if($Render){
+        $quarto = Get-Command quarto -ErrorAction SilentlyContinue
+        if($quarto){
+            if(-not $SemPausarDropbox){ CF_StopDropbox }
+            try { Write-Host "`n=== quarto render ===" -ForegroundColor Yellow; quarto render }
+            finally { if(-not $SemPausarDropbox){ CF_StartDropbox } }
+        } else { Write-Host "[!!] quarto nao encontrado - pulei o render" -ForegroundColor Yellow }
     }
-    finally {
-        if(-not $SemPausarDropbox){ CF_StartDropbox }
+
+    $status = git status --porcelain 2>$null
+    if([string]::IsNullOrWhiteSpace($status)){ Write-Host "[OK] Arvore limpa - nada para subir." -ForegroundColor Green; return }
+    Write-Host "`n=== Mudancas pendentes ===" -ForegroundColor Yellow
+    git status --short
+
+    $fazerTudo = [bool]$Tudo
+    if(-not $fazerTudo){ $fazerTudo = CF_Confirmar "Adicionar TODAS as mudancas (respeitando .gitignore)?" $true }
+    if($fazerTudo){
+        git add -A
+    } else {
+        Write-Host "  Informe os caminhos separados por espaco (ENTER cancela):" -ForegroundColor Gray
+        $paths = Read-Host "  Arquivos"
+        if([string]::IsNullOrWhiteSpace($paths)){ Write-Host "[!!] Cancelado." -ForegroundColor Yellow; return }
+        foreach($p in ($paths -split '\s+')){ if($p){ git add -- $p 2>$null } }
+    }
+
+    if(-not (CF_GuardaVazamento)){ return }
+    $staged = git diff --cached --name-only 2>$null
+    if([string]::IsNullOrWhiteSpace($staged)){ Write-Host "[!!] Nada no stage apos a trava." -ForegroundColor Yellow; return }
+    Write-Host "`n=== Vai ao commit ===" -ForegroundColor Yellow
+    git diff --cached --name-status | ForEach-Object { Write-Host ("  " + $_) }
+
+    $msg = $Mensagem
+    while([string]::IsNullOrWhiteSpace($msg)){
+        $msg = Read-Host "`n  Mensagem de commit (curta e descritiva)"
+        if([string]::IsNullOrWhiteSpace($msg)){ Write-Host "  [!!] Nao pode ser vazia." -ForegroundColor Yellow }
+        elseif($msg -eq "assunto curto"){ Write-Host "  [!!] Use uma mensagem real, nao o placeholder." -ForegroundColor Yellow; $msg = "" }
+    }
+    if(-not (CF_Confirmar "Confirmar commit?" $true)){ Write-Host "[!!] Cancelado (stage preservado)." -ForegroundColor Yellow; return }
+    git commit -m $msg
+    if($LASTEXITCODE -ne 0){ Write-Host "[XX] commit falhou" -ForegroundColor Red; return }
+    Write-Host "[OK] commit criado" -ForegroundColor Green
+    git log --oneline -1
+
+    if($AutoPush -or (CF_Confirmar "Push para o GitHub agora?" $true)){
+        git push
+        if($LASTEXITCODE -ne 0){ Write-Host "[XX] push falhou" -ForegroundColor Red; return }
+        Write-Host "[OK] push concluido - a Action vai publicar em ~3 min" -ForegroundColor Green
+        if($temGh){
+            Start-Sleep -Seconds 6
+            $runId = gh run list --repo $Repo --limit 1 --json databaseId --jq '.[0].databaseId' 2>$null
+            if($runId){ Write-Host ("  acompanhando run " + $runId + " (Ctrl+C sai sem cancelar o deploy)") -ForegroundColor Gray; gh run watch $runId --repo $Repo 2>$null }
+            else { gh run list --repo $Repo --limit 3 2>$null }
+        }
+    } else {
+        Write-Host "[!!] Commit feito; push NAO realizado. Rode 'git push' quando quiser." -ForegroundColor Yellow
     }
 }
 
